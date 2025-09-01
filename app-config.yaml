@@ -1,0 +1,80 @@
+app:
+  title: InnovationLab Developer Portal
+  baseUrl: http://localhost:3000
+
+organization:
+  name: ${ORGANIZATION_NAME}
+
+backend:
+  baseUrl: http://localhost:7007
+  listen:
+    port: 7007
+    host: 0.0.0.0
+  csp:
+    connect-src: ["'self'", 'http:', 'https:']
+  cors:
+    origin: http://localhost:3000
+    methods: [GET, HEAD, PATCH, POST, PUT, DELETE]
+    credentials: true
+  database:
+    client: pg
+    connection:
+      host: ${POSTGRES_HOST}
+      port: ${POSTGRES_PORT}
+      user: ${POSTGRES_USER}
+      password: ${POSTGRES_PASSWORD}
+      database: backstage
+
+permission:
+  enabled: false
+
+auth:
+  environment: development
+  providers:
+    guest:
+      dangerouslyAllowOutsideDevelopment: true
+
+events:
+  modules:
+    catalog: {}
+
+kubernetes:
+  serviceLocatorMethod:
+    type: 'multiTenant'
+  clusterLocatorMethods: []
+
+integrations:
+  azure:
+    - host: dev.azure.com
+      credentials:
+        - organizations:
+            - ${ORGANIZATION_NAME}
+          personalAccessToken: ${AZURE_DEVOPS_TOKEN}
+
+
+
+techdocs:
+  builder: 'local'
+  generator:
+    runIn: 'docker'
+  publisher:
+    type: 'local'
+
+catalog:
+  import:
+    entityFilename: catalog-info.yaml
+    pullRequestBranchName: backstage-integration
+  rules:
+    - allow: [Component, System, API, Resource, Location, Domain, Group, User]
+  locations: []
+  
+  providers:
+    azureDevOps:
+      default:
+        organization: ${ORGANIZATION_NAME}
+        project: "*"
+        repository: "*"
+        path: "catalog-info.yaml"
+        schedule:
+          frequency: { minutes: 30 }
+          timeout: { minutes: 3 }

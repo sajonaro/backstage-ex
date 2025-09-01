@@ -1,0 +1,44 @@
+services:
+  postgres:
+    image: postgres:15
+    restart: always
+    environment:
+      POSTGRES_USER: backstage
+      POSTGRES_PASSWORD: backstage
+      POSTGRES_DB: backstage
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U backstage"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backstage:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    env_file:
+      - .env  
+    ports:
+      - "3000:3000"
+      - "7007:7007"
+    environment:
+      NODE_ENV: ${NODE_ENV}
+      POSTGRES_HOST: ${POSTGRES_HOST}
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      AZURE_DEVOPS_TOKEN: ${AZURE_DEVOPS_TOKEN}
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./app-config.yaml:/app/app-config.yaml
+
+volumes:
+  postgres_data:
